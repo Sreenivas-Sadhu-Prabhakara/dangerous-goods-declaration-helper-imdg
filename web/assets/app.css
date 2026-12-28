@@ -76,3 +76,4 @@ table.stack td a.src { overflow-wrap: anywhere; }
   .decl { border: none; padding: 0; }
   .dline { break-inside: avoid; }
 }
+.foot a { text-decoration: underline; }
