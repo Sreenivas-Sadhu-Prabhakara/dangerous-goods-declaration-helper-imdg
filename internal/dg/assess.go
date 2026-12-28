@@ -2,8 +2,9 @@ package dg
 
 import (
 	"fmt"
+	"math"
+	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 )
 
@@ -215,7 +216,9 @@ func assessLine(d Dataset, mode Mode, edition *Edition, line Line) LineResult {
 		lr.Problems = append(lr.Problems, "quantity per package is zero")
 	} else {
 		lr.PerPackage, lr.Unit = q, line.Unit
-		if line.Packages > 0 {
+		if line.Packages > 0 && int64(line.Packages) > math.MaxInt64/int64(q) {
+			lr.Problems = append(lr.Problems, "the total quantity is too large to add up: check the number of packages and the quantity per package")
+		} else if line.Packages > 0 {
 			lr.Total = q * Milli(line.Packages)
 		}
 	}
@@ -256,6 +259,16 @@ func airLine(lr *LineResult, e Entry, edition Edition, line Line, haveQty bool) 
 	if !haveQty || !slices.Contains(Units, line.Unit) {
 		lr.Status, lr.Verdict = StatusInvalid, "acceptability needs a valid quantity and unit per package"
 		return
+	}
+	// A limit in another unit cannot be compared. Judge nothing rather than call it "over the limit" or
+	// Cargo Aircraft Only: an aerosol typed in L against limits in kg is not a package that is too big.
+	for _, l := range []Limit{e.Air.PAX, e.Air.CAO} {
+		if l.Kind == LimitMax && l.Unit != line.Unit {
+			lr.Status = StatusInvalid
+			lr.Verdict = fmt.Sprintf("your entry's limit is in %s but the quantity is in %s, so it cannot be compared: give the quantity per package in %s", l.Unit, line.Unit, l.Unit)
+			lr.Problems = append(lr.Problems, lr.Verdict)
+			return
+		}
 	}
 	pax, paxWhy := fits(e.Air.PAX, lr.PerPackage, line.Unit)
 	caoOK, caoWhy := fits(e.Air.CAO, lr.PerPackage, line.Unit)
@@ -327,7 +340,7 @@ func seaLine(lr *LineResult, e Entry, edition Edition, line Line) {
 	if isClass3(e) {
 		if strings.TrimSpace(line.Flashpoint) == "" {
 			lr.Problems = append(lr.Problems, "class 3 hazard: state the minimum flashpoint in °C closed cup")
-		} else if _, err := strconv.ParseFloat(strings.TrimSpace(line.Flashpoint), 64); err != nil {
+		} else if !flashpointPattern.MatchString(strings.TrimSpace(line.Flashpoint)) { // ParseFloat took "NaN", "Inf" and "1e3"
 			lr.Problems = append(lr.Problems, fmt.Sprintf("flashpoint %q is not a number of °C", line.Flashpoint))
 		}
 	}
@@ -367,6 +380,8 @@ func fits(l Limit, q Milli, unit string) (bool, string) {
 	}
 	return false, "no figure in your entry"
 }
+
+var flashpointPattern = regexp.MustCompile(`^-?\d{1,3}(\.\d+)?$`)
 
 func isClass3(e Entry) bool { return e.Class == "3" || slices.Contains(e.Subsidiary, "3") }
 

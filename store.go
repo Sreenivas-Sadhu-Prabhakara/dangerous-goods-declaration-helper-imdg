@@ -51,6 +51,16 @@ func OpenStore(path string) (*Store, error) {
 	if err := json.Unmarshal(raw, loaded); err != nil {
 		return nil, fmt.Errorf("the data file %s is not valid JSON: %w", absolute, err)
 	}
+	// "null" or "{}" is valid JSON but not a register this tool wrote: opening it as empty would hide the loss
+	// and number the next declaration No. 1 again.
+	var keys map[string]json.RawMessage
+	_ = json.Unmarshal(raw, &keys)
+	if _, ok := keys["entries"]; !ok {
+		return nil, fmt.Errorf("the data file %s has no list of entries, so it is not a register this tool wrote: put your backup copy in its place, or delete the file to start a new register", absolute)
+	}
+	if _, ok := keys["issued"]; !ok {
+		return nil, fmt.Errorf("the data file %s has no list of issued declarations, so it is not a register this tool wrote: put your backup copy in its place, or delete the file to start a new register", absolute)
+	}
 	loaded.Normalise()
 	s.register = loaded
 	return s, nil

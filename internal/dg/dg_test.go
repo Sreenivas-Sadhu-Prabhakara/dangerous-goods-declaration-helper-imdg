@@ -104,7 +104,7 @@ func TestAirLimits(t *testing.T) {
 		{"5.001", "L", StatusCAOOnly, "Cargo Aircraft Only", false},
 		{"60", "L", StatusCAOOnly, "Cargo Aircraft Only", false},
 		{"60.001", "L", StatusNotAccepted, "Passenger and Cargo Aircraft", true},
-		{"5", "kg", StatusNotAccepted, "Passenger and Cargo Aircraft", true},
+		{"5", "kg", StatusInvalid, "Passenger and Cargo Aircraft", true},
 	}
 	for _, c := range cases {
 		r := Assess(d, airShipment(line(c.qty, c.unit)), today)
@@ -359,4 +359,52 @@ func hasMark(lr LineResult, part string) bool {
 		}
 	}
 	return false
+}
+
+// Review: a quantity typed in another unit than the entry's limit is not "over every limit", and it
+// must not fall to Cargo Aircraft Only when the passenger limit could not be compared.
+func TestUnitMismatchIsNotOverTheLimit(t *testing.T) {
+	aerosol := Entry{ID: "E9", UN: "UN1950", PSN: "AEROSOLS", Class: "2.1", Source: "test fixture",
+		Air: AirData{Edition: "IATA-67",
+			PAX: Limit{Kind: LimitMax, Max: 75000, Unit: "kg", PI: "P2"},
+			CAO: Limit{Kind: LimitMax, Max: 150000, Unit: "kg", PI: "C2"}}}
+	l := Line{UN: "1950", Packages: 10, PackagingType: "box", PerPackage: "12", Unit: "L"}
+	r := Assess(Dataset{aerosol}, airShipment(l), today)
+	lr := r.Lines[0]
+	if lr.Status != StatusInvalid || !r.Draft || !strings.Contains(lr.Verdict, "give the quantity per package in kg") {
+		t.Fatalf("got %s: %s", lr.Status, lr.Verdict)
+	}
+	if p := strings.Join(r.Problems, " "); strings.Contains(p, "over every air limit") || strings.Contains(lr.Verdict, "smaller packages") {
+		t.Errorf("a unit mismatch read as a package that is too big: %s / %s", p, lr.Verdict)
+	}
+	aerosol.Air.CAO = Limit{Kind: LimitNone, PI: "C2"}
+	if r := Assess(Dataset{aerosol}, airShipment(l), today); r.Lines[0].Status == StatusCAOOnly || r.AircraftType == "Cargo Aircraft Only" {
+		t.Errorf("passenger limit could not be compared, yet the line went Cargo Aircraft Only: %s", r.Lines[0].Verdict)
+	}
+	l.Unit = "kg"
+	if r := Assess(Dataset{aerosol}, airShipment(l), today); r.Lines[0].Status != StatusAccepted {
+		t.Errorf("12 kg against 75 kg: %s", r.Lines[0].Verdict)
+	}
+}
+
+// Review: pasted junk in the flashpoint and a total that overflows int64 must block, not print.
+func TestFlashpointJunkAndOverflowBlock(t *testing.T) {
+	s := Shipment{Mode: Sea, Date: "2026-12-30", Shipper: "S", Consignee: "C", Signatory: "N", Lines: []Line{line("200", "L")}}
+	for _, fp := range []string{"NaN", "Inf", "-Inf", "1e3", "0x10", "23 C", "23,5"} {
+		s.Lines[0].Flashpoint = fp
+		if r := Assess(Dataset{paint("E1", "II")}, s, today); !r.Draft {
+			t.Errorf("flashpoint %q accepted", fp)
+		}
+	}
+	for _, fp := range []string{"23", "-18", "60.5"} {
+		s.Lines[0].Flashpoint = fp
+		if r := Assess(Dataset{paint("E1", "II")}, s, today); r.Draft {
+			t.Errorf("flashpoint %q refused: %v", fp, r.Problems)
+		}
+	}
+	s.Lines[0] = Line{UN: "1263", Packages: 10000, PackagingType: "drum", PerPackage: "999,999,999,999", Unit: "L", Flashpoint: "-5"}
+	r := Assess(Dataset{paint("E1", "II")}, s, today)
+	if !r.Draft || r.Lines[0].Total < 0 || !strings.Contains(strings.Join(r.Problems, " "), "too large") {
+		t.Errorf("overflowing total: draft %v total %v problems %v", r.Draft, r.Lines[0].Total, r.Problems)
+	}
 }
