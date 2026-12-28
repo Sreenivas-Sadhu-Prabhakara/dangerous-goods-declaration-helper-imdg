@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>Dangerous Goods Declaration Helper (IMDG/IATA) · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> DG Declaration Helper <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag" id="data-file" title="Where your data is stored"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Export · India and the Philippines</p>
+    <h1>Dangerous goods declaration helper, sea (IMDG) and air (IATA)</h1>
+    <p class="lede">Look goods up by UN number in your own dangerous goods list, see whether the packages are acceptable by sea or air under the edition in force on the shipment day, get the marks and labels each package needs, and lay out a working copy of the declaration to transfer to the prescribed form.</p>
+    <div class="who">
+      <span class="pill">Chemical, cosmetic, battery and aerosol exporters</span>
+      <span class="pill reg">IMDG Code 42-24 / 43-26 · IATA DGR 67th / 68th</span>
+      <span class="pill">Runs on your machine, sends nothing</span>
+    </div>
+  </section>
+
+  <p class="warnbox" id="empty-warning" hidden>Your dangerous goods list is empty. This tool ships with <strong>no</strong> UN data: every figure must come from your own copy of the IATA and IMDG lists or the safety data sheet. Add entries under <em>Your DG list</em>.</p>
+
+  <nav class="tabs seg" aria-label="Sections">
+    <button type="button" data-tab="lookup" aria-pressed="true">Look up a UN number</button>
+    <button type="button" data-tab="decl" aria-pressed="false">Declaration</button>
+    <button type="button" data-tab="issued" aria-pressed="false">Issued</button>
+    <button type="button" data-tab="list" aria-pressed="false">Your DG list</button>
+    <button type="button" data-tab="rules" aria-pressed="false">Editions &amp; limits</button>
+  </nav>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+
+  <!-- ───────── lookup ───────── -->
+  <section class="card panel" id="panel-lookup">
+    <h2>Classify goods by UN number</h2>
+    <p class="hint">The answer comes only from your list. A UN number that is not there is reported as not in this tool's data, never as "not dangerous".</p>
+    <form id="lookup-form" class="row2">
+      <div class="field">
+        <label for="lookup-un">UN number <span class="hint">e.g. UN1263 or 1263</span></label>
+        <input type="text" id="lookup-un" autocomplete="off" placeholder="UN0000">
+      </div>
+      <div class="btnrow"><button class="btn primary" type="submit">Look up</button></div>
+    </form>
+    <div id="lookup-result"></div>
+  </section>
+
+  <!-- ───────── declaration ───────── -->
+  <section class="card panel" id="panel-decl" hidden>
+    <h2>Prepare a declaration</h2>
+    <p class="hint" id="supersede-note" hidden></p>
+    <form id="ship-form">
+      <div class="row3">
+        <div class="field">
+          <label for="s-mode">Transport mode</label>
+          <select id="s-mode"><option value="air">Air (IATA DGR)</option><option value="sea">Sea (IMDG Code)</option></select>
+        </div>
+        <div class="field">
+          <label for="s-date">Shipment date <span class="hint">day handed to the carrier</span></label>
+          <input type="date" id="s-date">
+        </div>
+        <div class="field">
+          <label for="s-edition">Edition</label>
+          <select id="s-edition"><option value="">The one in force</option></select>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="s-shipper">Shipper, name and address</label><textarea id="s-shipper" rows="3"></textarea></div>
+        <div class="field"><label for="s-consignee">Consignee, name and address</label><textarea id="s-consignee" rows="3"></textarea></div>
+      </div>
+      <div class="row3">
+        <div class="field"><label for="s-ref" id="s-ref-label">Air waybill number</label><input type="text" id="s-ref"></div>
+        <div class="field"><label for="s-from" id="s-from-label">Airport of departure</label><input type="text" id="s-from"></div>
+        <div class="field"><label for="s-to" id="s-to-label">Airport of destination</label><input type="text" id="s-to"></div>
+      </div>
+      <div class="row3">
+        <div class="field"><label for="s-phone">24-hour emergency telephone</label><input type="text" id="s-phone"></div>
+        <div class="field"><label for="s-sign">Name of signatory</label><input type="text" id="s-sign"></div>
+        <div class="field"><label for="s-place">Place</label><input type="text" id="s-place"></div>
+      </div>
+      <h3 class="sub">Goods</h3>
+      <p class="hint">One line per kind of goods: identical packages of one entry. Quantity per package is net (L or kg), or gross mass as kg G where your entry's limit is gross.</p>
+      <div id="lines"></div>
+      <div class="btnrow"><button class="btn ghost" type="button" id="add-line">Add a line</button></div>
+    </form>
+
+    <h3 class="sub">Result</h3>
+    <div id="verdict"></div>
+    <div class="btnrow">
+      <button class="btn primary" type="button" id="issue">Issue declaration</button>
+      <button class="btn ghost" type="button" id="print-draft">Print working copy</button>
+      <button class="btn ghost" type="button" id="clear-draft">Start a new declaration</button>
+    </div>
+    <div id="draft-doc" class="printable"></div>
+  </section>
+
+  <!-- ───────── issued ───────── -->
+  <section class="card panel" id="panel-issued" hidden>
+    <h2>Issued declarations</h2>
+    <p class="hint">An issued declaration is frozen with the entries it used. It is never edited or deleted: to correct one, issue a new declaration that supersedes it.</p>
+    <div id="issued-list"></div>
+    <div id="issued-doc" class="printable"></div>
+  </section>
+
+  <!-- ───────── list ───────── -->
+  <section class="card panel" id="panel-list" hidden>
+    <h2>Your dangerous goods list</h2>
+    <p class="hint">Type each entry from your own copy of the IATA list (4.2) and the IMDG dangerous goods list, and name the edition you checked it against. An entry checked against another edition than the shipment needs blocks the declaration.</p>
+    <div id="entries"></div>
+    <div class="btnrow">
+      <a class="btn ghost" href="api/entries.csv" download>Download list (CSV)</a>
+      <label class="btn ghost filebtn" for="import-file">Import CSV (all rows or none)</label>
+      <input type="file" id="import-file" accept=".csv,text/csv" class="visually-hidden">
+    </div>
+    <p class="hint" id="csv-columns"></p>
+
+    <h3 class="sub" id="entry-title">Add an entry</h3>
+    <form id="entry-form">
+      <input type="hidden" id="e-id">
+      <div class="row3">
+        <div class="field"><label for="e-un">UN number</label><input type="text" id="e-un" autocomplete="off" placeholder="UN0000"></div>
+        <div class="field"><label for="e-class">Class or division</label><select id="e-class"></select></div>
+        <div class="field"><label for="e-pg">Packing group</label><select id="e-pg"><option value="">None</option><option value="I">I</option><option value="II">II</option><option value="III">III</option></select></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="e-psn">Proper shipping name <span class="hint">exactly as in the list</span></label><input type="text" id="e-psn"></div>
+        <div class="field"><label for="e-sub">Subsidiary hazards <span class="hint">e.g. 8 or 6.1;8</span></label><input type="text" id="e-sub"></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="e-source">Source <span class="hint">document, edition and page</span></label><input type="text" id="e-source"></div>
+        <div class="field"><label for="e-label">Primary label, if not the plain class label <span class="hint">optional</span></label><input type="text" id="e-label"></div>
+      </div>
+
+      <fieldset class="group">
+        <legend>Air (IATA)</legend>
+        <div class="field"><label for="e-air-ed">Checked against</label><select id="e-air-ed"><option value="">No air figures</option></select></div>
+        <div class="row3 limit" data-limit="pax">
+          <div class="field"><label for="e-pax-kind">Passenger aircraft</label><select id="e-pax-kind"></select></div>
+          <div class="field"><label for="e-pax-max">Max per package</label><input type="text" id="e-pax-max" inputmode="decimal"></div>
+          <div class="field"><label for="e-pax-unit">Unit</label><select id="e-pax-unit"></select></div>
+        </div>
+        <div class="field"><label for="e-pax-pi">Passenger aircraft packing instruction</label><input type="text" id="e-pax-pi"></div>
+        <div class="row3 limit" data-limit="cao">
+          <div class="field"><label for="e-cao-kind">Cargo aircraft only</label><select id="e-cao-kind"></select></div>
+          <div class="field"><label for="e-cao-max">Max per package</label><input type="text" id="e-cao-max" inputmode="decimal"></div>
+          <div class="field"><label for="e-cao-unit">Unit</label><select id="e-cao-unit"></select></div>
+        </div>
+        <div class="field"><label for="e-cao-pi">Cargo aircraft packing instruction</label><input type="text" id="e-cao-pi"></div>
+        <label class="check"><input type="checkbox" id="e-ehs"> Needs the environmentally hazardous substance mark by air</label>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>Sea (IMDG)</legend>
+        <div class="row3">
+          <div class="field"><label for="e-sea-ed">Checked against</label><select id="e-sea-ed"><option value="">No sea figures</option></select></div>
+          <div class="field"><label for="e-sea-status">By sea</label><select id="e-sea-status"><option value="">Not entered</option><option value="permitted">Permitted</option><option value="forbidden">Forbidden</option></select></div>
+          <div class="field"><label for="e-ems">EmS</label><input type="text" id="e-ems"></div>
+        </div>
+        <label class="check"><input type="checkbox" id="e-mp"> Marine pollutant</label>
+      </fieldset>
+      <div class="btnrow">
+        <button class="btn primary" type="submit" id="entry-save">Save entry</button>
+        <button class="btn ghost" type="button" id="entry-reset">Clear form</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ───────── rules ───────── -->
+  <section class="card panel" id="panel-rules" hidden>
+    <h2>Editions this tool knows, and what it does not check</h2>
+    <p class="hint">The edition is chosen from the mode and the shipment date. A date outside this table is refused rather than given the newest edition.</p>
+    <div class="tablewrap" tabindex="0"><table class="breakdown stack" id="editions"><thead><tr><th>Edition</th><th>Mode</th><th>Used for shipments</th><th>Mandatory from</th><th>Source</th></tr></thead><tbody></tbody></table></div>
+    <h3 class="sub">Not checked</h3>
+    <ul class="plain">
+      <li>The dangerous goods list itself: every UN entry, limit, packing instruction and EmS is yours to copy from the regulations. None is supplied.</li>
+      <li>Indian and Philippine national dangerous goods licences, approvals and training rules.</li>
+      <li>Limited and excepted quantities, Q values for mixed packages, overpacks, IMDG stowage and segregation, container packing certificates.</li>
+      <li>Operator and State variations, and the UN specification marks on the packaging.</li>
+      <li>Classes 1 (explosives) and 7 (radioactive material): refused.</li>
+      <li>Whether the lithium battery mark applies: you decide per line from the battery's section and rating.</li>
+    </ul>
+    <p class="note" id="data-path"></p>
+    <p class="note">Air mark and label references are from IATA's dangerous goods acceptance checklist, 63rd edition (2022). Section numbers may have moved since: check them against the edition printed on the declaration. Sea marks are listed without a section reference because the IMDG text was not read for this tool.</p>
+  </section>
+
+</main>
+
+<footer class="foot"><div class="wrap"><span>Part of <a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">Open MSME</a> · MIT licence · Your data stays in the file named at the top, on this machine.</span></div></footer>
+
+<script src="assets/ui.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

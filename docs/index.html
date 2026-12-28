@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>Dangerous Goods Declaration Helper (IMDG/IATA) · Open MSME</title>
+<meta name="description" content="A free offline tool that looks dangerous goods up by UN number in your own list, checks sea (IMDG) or air (IATA) acceptability under the edition in force on the shipment day, and lays out the declaration with its marks and labels.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> DG Declaration Helper <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Export · India and the Philippines</p>
+    <h1>Dangerous goods declaration helper, sea (IMDG) and air (IATA)</h1>
+    <p class="lede">Shipments of paints, perfumes, aerosols, cleaning chemicals and lithium batteries get rejected at the airport or the port for a wrong packing group, a package over the passenger-aircraft limit, a missing label or a declaration made under last year's edition. This tool catches those before the carrier does, from your own dangerous goods list, on your own machine.</p>
+    <div class="who">
+      <span class="pill">Small chemical, cosmetic and electronics exporters</span>
+      <span class="pill reg">IMDG Code 42-24 / 43-26 · IATA DGR 67th / 68th</span>
+      <span class="pill">One binary, runs on your own machine</span>
+    </div>
+  </section>
+
+  <div class="prose">
+
+    <h2>What it does</h2>
+    <ol>
+      <li><strong>Classifies by UN number.</strong> You type <code>1263</code>, <code>UN 1263</code> or <code>un1263</code>; it finds every entry in your list for that number. Several entries (different packing groups or names) must be chosen between on the declaration: the tool never takes the first. A number not in your list is reported as <em>not in this tool's data</em>, never as "not dangerous".</li>
+      <li><strong>Picks the edition from the mode and the shipment date.</strong> Air in 2026: IATA DGR 67th edition; air in 2027: 68th. Sea in 2026: IMDG Amendment 42-24; sea in 2027: 42-24, or 43-26 if you choose it; sea in 2028: 43-26. A date outside this table is refused. The edition is printed on every declaration.</li>
+      <li><strong>Judges acceptability.</strong> By air, the net (or gross, "kg G") quantity per package is compared exactly, in millilitres or grams, against the passenger-aircraft and cargo-aircraft-only limits in your entry. A package at the limit fits; one millilitre over does not. Different units are never compared. By sea, your entry says whether the IMDG Code permits it.</li>
+      <li><strong>Lists the marks and labels</strong> for each package: UN number and proper shipping name, the primary and subsidiary hazard labels, the Cargo Aircraft Only label when it applies, the marine pollutant or environmentally hazardous substance mark when your entry says so, the lithium battery mark (current design, <strong>no telephone number</strong>) and orientation arrows when you say they apply.</li>
+      <li><strong>Lays out the declaration</strong> as a working copy: header, each line's description in the regulation order (UN number, proper shipping name, class, subsidiary hazards in brackets, packing group), quantities, packing instruction or EmS, flashpoint for class 3 by sea, and the marks. Until every problem is fixed it is stamped <strong>DRAFT</strong> and cannot be issued.</li>
+      <li><strong>Keeps what was issued.</strong> An issued declaration is frozen with a copy of the entries it used. It is never edited or deleted; a correction is a new declaration that supersedes it, with a reason. Correcting an entry names the issued declarations that still show the old figures.</li>
+    </ol>
+
+    <h2>Why it ships with no UN data</h2>
+    <p>The IATA and IMDG dangerous goods lists are published, copyrighted texts that change every edition. A wrong limit that looks authoritative is worse than an empty list, so this tool supplies <strong>none</strong>. You type or import each entry from your own copy of the regulations (or your safety data sheet, section 14), name the source, and name the edition you checked it against. An entry checked against the 67th edition blocks a 2027 air shipment until you re-check it against the 68th.</p>
+
+    <h2>Worked example (made-up figures)</h2>
+    <p class="note">Every figure below is invented to show the arithmetic. It is not the real limit for any UN number. Do not copy it.</p>
+    <p>Your list holds an entry <code>UN1263 TEST PAINT, class 3, PG II</code>, checked against IATA-67: passenger aircraft max <strong>5 L</strong> per package (PI P1), cargo aircraft only max <strong>60 L</strong> (PI C1).</p>
+    <p>You ship by air on 29 December 2026: <strong>3 fibreboard boxes x 10 L</strong>.</p>
+    <ul>
+      <li>Edition: air, 2026-12-29, so IATA DGR 67th edition.</li>
+      <li>10 L is more than 5 L, so not on passenger aircraft; 10 L is no more than 60 L, so <strong>Cargo Aircraft Only</strong>, PI C1.</li>
+      <li>Total: 3 x 10 L = <strong>30 L</strong>.</li>
+      <li>Description: <code>UN1263, TEST PAINT, 3, II</code>.</li>
+      <li>Marks and labels: UN number and name; shipper and consignee name and address; hazard label 3; Cargo Aircraft Only label; net quantity on each package (more than one package).</li>
+    </ul>
+    <p>The same boxes by sea under an entry with subsidiary hazard 8 and PG III read <code>UN1263, TEST PAINT, 3 (8), PG III</code>, and the declaration asks for the minimum flashpoint because the goods are class 3.</p>
+
+    <h2>Install and run</h2>
+<pre><code># needs Go 1.25 or later; no other dependency
+go build
+./dangerous-goods-declaration-helper-imdg            # http://127.0.0.1:8080/
+./dangerous-goods-declaration-helper-imdg -addr 127.0.0.1:8461 -data ~/dg-data.json
+go test ./...</code></pre>
+    <p>It binds to the loopback address and makes no outbound network call. Everything lives in one JSON file (the path is shown in the interface), written atomically and readable by your user account only. A cut-off or damaged file is refused, not opened as empty.</p>
+
+    <h2>What it does not do</h2>
+    <ul>
+      <li>It does not make a shipment compliant or replace a trained person's sign-off. The certification statement is signed on the prescribed form.</li>
+      <li>The layout is <strong>this tool's own working layout</strong>, not the IATA Shipper's Declaration or the IMO multimodal form.</li>
+      <li>It does not check Indian or Philippine national dangerous goods licences, approvals or training rules.</li>
+      <li>No limited or excepted quantities, Q values, overpacks, IMDG stowage or segregation, container packing certificates, operator or State variations, or packaging specification marks.</li>
+      <li>Classes 1 and 7 are refused.</li>
+      <li>Air mark references come from IATA's 2022 acceptance checklist (63rd edition); section numbers may have moved. Sea marks carry no section reference, because the IMDG text was not read for this tool.</li>
+    </ul>
+    <p>For other export paperwork see the <a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">Open MSME catalog</a>, for example the HS &amp; AHTN Code Finder and the One-Entry Export Document Set.</p>
+  </div>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+</body>
+</html>

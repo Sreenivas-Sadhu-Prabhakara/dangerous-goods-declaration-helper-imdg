@@ -1,0 +1,6 @@
+/dangerous-goods-declaration-helper-imdg
+*-data.json
+*-data.json.tmp-*
+.tmp/
+.DS_Store
+*.swp
